@@ -1,7 +1,0 @@
-streamlit>=1.36
-networkx>=3.2
-osmnx>=2.0
-folium>=0.17
-streamlit-folium>=0.22
-matplotlib>=3.8
-pandas>=2.1
