@@ -99,6 +99,38 @@ def get_member_image_data_uri(base_filename: str, initials: str, bg_color: str) 
     return f"data:image/svg+xml;base64,{encoded_svg}", False
 
 
+def compute_pagerank(graph: nx.Graph, alpha: float = 0.85, max_iter: int = 100, tol: float = 1e-6) -> dict:
+    """Pure-NumPy PageRank implementation (does not depend on scipy)."""
+    nodes = list(graph.nodes())
+    n = len(nodes)
+    if n == 0:
+        return {}
+    if graph.number_of_edges() == 0:
+        return {node: 1.0 / n for node in nodes}
+
+    adj = nx.to_numpy_array(graph, nodelist=nodes, dtype=float)
+    out_degree = adj.sum(axis=1)
+
+    transition = np.zeros((n, n), dtype=float)
+    for i in range(n):
+        if out_degree[i] > 0:
+            transition[:, i] = adj[i] / out_degree[i]
+        else:
+            transition[:, i] = 1.0 / n
+
+    rank = np.full(n, 1.0 / n, dtype=float)
+    teleport = (1.0 - alpha) / n
+
+    for _ in range(max_iter):
+        next_rank = alpha * (transition @ rank) + teleport
+        if np.abs(next_rank - rank).sum() < tol:
+            rank = next_rank
+            break
+        rank = next_rank
+
+    return {node: float(score) for node, score in zip(nodes, rank)}
+
+
 # ==============================================================================
 # MENU 1: MAIN PAGE (HOME & GROUP IDENTITY)
 # ==============================================================================
@@ -658,11 +690,7 @@ def render_social_network():
     degree_cent = nx.degree_centrality(g_sn)
     between_cent = nx.betweenness_centrality(g_sn)
     close_cent = nx.closeness_centrality(g_sn)
-    pagerank_scores = (
-        nx.pagerank(g_sn)
-        if g_sn.number_of_edges() > 0
-        else {n: 1.0 / max(1, len(g_sn)) for n in g_sn}
-    )
+    pagerank_scores = compute_pagerank(g_sn)
 
     communities = (
         list(nx.community.greedy_modularity_communities(g_sn))
