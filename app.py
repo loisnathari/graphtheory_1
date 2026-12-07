@@ -38,6 +38,13 @@ st.markdown(
         font-size: 1.05rem;
         margin-bottom: 0;
     }
+    .student-id {
+        color: #475569;
+        font-size: 0.92rem;
+        font-weight: 600;
+        margin-top: -0.4rem;
+        margin-bottom: 0.5rem;
+    }
     .role-badge {
         display: inline-block;
         background-color: #e0f2fe;
@@ -100,7 +107,7 @@ def get_member_image_data_uri(base_filename: str, initials: str, bg_color: str) 
 
 
 def compute_pagerank(graph: nx.Graph, alpha: float = 0.85, max_iter: int = 100, tol: float = 1e-6) -> dict:
-    """Pure-NumPy PageRank implementation (does not depend on scipy)."""
+    """Pure-NumPy PageRank implementation (works without scipy)."""
     nodes = list(graph.nodes())
     n = len(nodes)
     if n == 0:
@@ -157,6 +164,7 @@ def render_home():
     team_members = [
         {
             "name": "Lois Nathania Aribowo",
+            "student_id": "021202600041",
             "file_stem": "lois",
             "initials": "LN",
             "color": "#1d4ed8",
@@ -168,6 +176,7 @@ def render_home():
         },
         {
             "name": "Alqyla Shafina Jamalludin",
+            "student_id": "021202600037",
             "file_stem": "alqyla",
             "initials": "AS",
             "color": "#0f766e",
@@ -179,6 +188,7 @@ def render_home():
         },
         {
             "name": "Madina Makkahi Karrin",
+            "student_id": "to be added",
             "file_stem": "madina",
             "initials": "MM",
             "color": "#7c3aed",
@@ -211,6 +221,10 @@ def render_home():
                     st.caption(f"📁 Upload `assets/{member['file_stem']}.jpg` in GitHub to display photo")
 
                 st.subheader(member["name"])
+                st.markdown(
+                    f"<div class='student-id'>Student ID: {member['student_id']}</div>",
+                    unsafe_allow_html=True,
+                )
                 st.markdown(f"<span class='role-badge'>{member['role']}</span>", unsafe_allow_html=True)
                 st.markdown("**Contribution:**")
                 st.write(member["contribution"])
@@ -1171,9 +1185,9 @@ def render_thank_you():
     st.markdown("### 🎓 Developed With Appreciation By:")
     st.markdown(
         """
-        * **Lois Nathania Aribowo**
-        * **Alqyla Shafina Jamalludin**
-        * **Madina Makkahi Karrin**
+        * **Lois Nathania Aribowo** — `021202600041`
+        * **Alqyla Shafina Jamalludin** — `021202600037`
+        * **Madina Makkahi Karrin** — *to be added*
         """
     )
     st.button(
@@ -1201,9 +1215,9 @@ with st.sidebar:
     st.divider()
     st.markdown("**Group Members:**")
     st.markdown(
-        "- Lois Nathania Aribowo\n"
-        "- Alqyla Shafina Jamalludin\n"
-        "- Madina Makkahi Karrin"
+        "- Lois Nathania Aribowo (`021202600041`)\n"
+        "- Alqyla Shafina Jamalludin (`021202600037`)\n"
+        "- Madina Makkahi Karrin (*to be added*)"
     )
 
 # Render active menu
