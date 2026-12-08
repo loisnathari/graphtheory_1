@@ -1590,7 +1590,7 @@ def render_thank_you():
         """
         * **Lois Nathania Aribowo** — `021202600041`
         * **Alqyla Shafina Jamalludin** — `021202600037`
-        * **Madina Makkahi Karrin** — *to be added*
+        * **Madina Makkahi Karrin** — `021202600031`
         """
     )
     st.button(
@@ -1628,8 +1628,8 @@ with st.sidebar:
         """
         <div class="sidebar-team-box">
             <b>👥 Group Members</b><br/>
-            • Lois Nathania Aribowo (<code>021202600041</code>)<br/>
-            • Alqyla Shafina Jamalludin (<code>021202600037</code>)<br/>
+            • Lois Nathania Aribowo (<i>021202600041</i>)
+            • Alqyla Shafina Jamalludin (<i>021202600037</i>)
             • Madina Makkahi Karrin (<i>021202600031</i>)
         </div>
         """,
