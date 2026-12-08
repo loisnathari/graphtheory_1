@@ -1,5 +1,6 @@
 import base64
 import heapq
+import itertools
 import math
 from pathlib import Path
 
@@ -10,7 +11,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 # ==============================================================================
-# PAGE CONFIGURATION & GLOBAL STYLING
+# PAGE CONFIGURATION & VIBRANT CUSTOM STYLING
 # ==============================================================================
 st.set_page_config(
     page_title="Graph Theory Explorer",
@@ -22,38 +23,103 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+    /* Main Hero Banner */
     .hero-box {
-        background: linear-gradient(135deg, #1e3a8a 0%, #0f766e 100%);
-        padding: 2rem;
-        border-radius: 16px;
+        background: linear-gradient(135deg, #1e3a8a 0%, #0d9488 55%, #059669 100%);
+        padding: 2rem 2.2rem;
+        border-radius: 18px;
         color: white;
         margin-bottom: 1.5rem;
+        box-shadow: 0 10px 25px -5px rgba(15, 118, 110, 0.25);
     }
     .hero-box h1 {
         color: white;
         margin-bottom: 0.4rem;
+        font-size: 2.1rem;
     }
     .hero-box p {
-        color: #e2e8f0;
-        font-size: 1.05rem;
+        color: #f0fdfa;
+        font-size: 1.06rem;
         margin-bottom: 0;
     }
+
+    /* Profile Card Styling */
     .student-id {
         color: #475569;
         font-size: 0.92rem;
         font-weight: 600;
-        margin-top: -0.4rem;
-        margin-bottom: 0.5rem;
+        margin-top: -0.35rem;
+        margin-bottom: 0.55rem;
     }
     .role-badge {
         display: inline-block;
-        background-color: #e0f2fe;
-        color: #0369a1;
-        padding: 0.25rem 0.75rem;
+        background: linear-gradient(90deg, #e0f2fe 0%, #ccfbf1 100%);
+        color: #0f766e;
+        padding: 0.28rem 0.8rem;
         border-radius: 999px;
         font-size: 0.82rem;
-        font-weight: 600;
-        margin-bottom: 0.6rem;
+        font-weight: 700;
+        margin-bottom: 0.7rem;
+        border: 1px solid #99f6e4;
+    }
+
+    /* Fun & Colorful Sidebar Layout */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #0f172a 0%, #1e293b 55%, #134e4a 100%);
+    }
+    [data-testid="stSidebar"] * {
+        color: #f8fafc;
+    }
+    .sidebar-brand {
+        background: linear-gradient(135deg, #3b82f6 0%, #14b8a6 100%);
+        padding: 1.1rem 1rem;
+        border-radius: 14px;
+        text-align: center;
+        margin-bottom: 0.8rem;
+        box-shadow: 0 6px 16px rgba(20, 184, 166, 0.3);
+    }
+    .sidebar-brand h2 {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #ffffff !important;
+        letter-spacing: 0.3px;
+    }
+    .sidebar-brand p {
+        margin: 0.25rem 0 0 0;
+        font-size: 0.82rem;
+        color: #ecfeff !important;
+    }
+
+    /* Style Sidebar Radio Buttons as Interactive Menu Pills */
+    [data-testid="stSidebar"] .stRadio > div {
+        gap: 0.45rem;
+    }
+    [data-testid="stSidebar"] .stRadio > div > label {
+        background-color: rgba(255, 255, 255, 0.07);
+        padding: 0.65rem 0.9rem;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    [data-testid="stSidebar"] .stRadio > div > label:hover {
+        background-color: rgba(45, 212, 191, 0.22);
+        border-color: #2dd4bf;
+        transform: translateX(4px);
+    }
+    [data-testid="stSidebar"] .stRadio > div > label p {
+        font-size: 1.02rem !important;
+        font-weight: 600 !important;
+    }
+
+    .sidebar-team-box {
+        background-color: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        padding: 0.85rem 0.95rem;
+        font-size: 0.86rem;
+        line-height: 1.55;
     }
     </style>
     """,
@@ -157,8 +223,8 @@ def render_home():
 
     st.header("👥 Meet Our Team")
     st.write(
-        "This web application was created by our group of three members. "
-        "Each member contributed to the mathematical modeling, algorithm design, and interactive visualizations."
+        "This web application was created collaboratively by our group of three members. "
+        "Below are our profiles and key contributions to the project:"
     )
 
     team_members = [
@@ -169,10 +235,11 @@ def render_home():
             "initials": "LN",
             "color": "#1d4ed8",
             "role": "Route Optimization & Geospatial Lead",
-            "contribution": (
-                "Modeled the Java Island inter-city highway graph, implemented Dijkstra's, "
-                "A*, and BFS shortest-path algorithms, and built the interactive map & road-closure simulator."
-            ),
+            "contributions": [
+                "Modeled the 18-city Java Island inter-city highway graph with real GPS coordinates and distances.",
+                "Implemented multi-route pathfinding engines (Dijkstra's, A* Search, and BFS) with route comparison.",
+                "Built the interactive Java geographic map, road-closure simulator, and route confirmation flow.",
+            ],
         },
         {
             "name": "Alqyla Shafina Jamalludin",
@@ -181,10 +248,11 @@ def render_home():
             "initials": "AS",
             "color": "#0f766e",
             "role": "Social Network Graph & UI/UX Lead",
-            "contribution": (
-                "Built the interactive Social Network Lab, implemented centrality metrics "
-                "(Degree, Betweenness, Closeness, PageRank), community detection, and designed the app layout."
-            ),
+            "contributions": [
+                "Developed the interactive Social Network Lab with live node/edge editing and friend recommendations.",
+                "Implemented centrality metrics (Degree, Betweenness, Closeness, PageRank) and community detection.",
+                "Designed the colorful sidebar navigation, profile cards, and unified single-file app architecture.",
+            ],
         },
         {
             "name": "Madina Makkahi Karrin",
@@ -193,10 +261,11 @@ def render_home():
             "initials": "MM",
             "color": "#7c3aed",
             "role": "Graph Neural Networks & Theory Lead",
-            "contribution": (
-                "Developed the Graph Neural Network (GNN) module, created the interactive dynamic Message Passing "
-                "simulator, and authored the theoretical explanations across the application."
-            ),
+            "contributions": [
+                "Built the interactive dynamic Graph Neural Network (GNN) simulator with customizable node counts.",
+                "Implemented multi-layer Message Passing aggregation (Mean, Sum, Max) and structured hop layouts.",
+                "Authored the mathematical formulas and theoretical explanations across all learning modules.",
+            ],
         },
     ]
 
@@ -226,8 +295,9 @@ def render_home():
                     unsafe_allow_html=True,
                 )
                 st.markdown(f"<span class='role-badge'>{member['role']}</span>", unsafe_allow_html=True)
-                st.markdown("**Contribution:**")
-                st.write(member["contribution"])
+                st.markdown("**Contributions:**")
+                bullets_md = "\n".join([f"- {item}" for item in member["contributions"]])
+                st.markdown(bullets_md)
 
     st.divider()
 
@@ -238,8 +308,8 @@ def render_home():
         with st.container(border=True):
             st.subheader("🗺️ 1. Java Route Finder")
             st.write(
-                "Find the shortest route or fewest stops between 18 cities across Java Island "
-                "using Dijkstra, A*, and BFS with road-closure testing."
+                "Compare multiple route options across 18 cities in Java Island, see which route "
+                "suits your trip best, and confirm your chosen path."
             )
             st.button(
                 "Open Java Route Finder ➡️",
@@ -268,8 +338,8 @@ def render_home():
         with st.container(border=True):
             st.subheader("🧠 3. Graph Neural Networks")
             st.write(
-                "Learn how deep learning operates on non-Euclidean graphs with an interactive "
-                "dynamic node simulator and architecture guide."
+                "Explore a dynamic, structured GNN graph simulator first, then read the deep-learning "
+                "concepts and formulas underneath."
             )
             st.button(
                 "Open GNN Explainer ➡️",
@@ -281,7 +351,7 @@ def render_home():
 
 
 # ==============================================================================
-# MENU 2: JAVA ISLAND ROUTE FINDER
+# MENU 2: JAVA ISLAND ROUTE FINDER (MULTIPLE ROUTE OPTIONS + USER CONFIRMATION)
 # ==============================================================================
 JAVA_CITIES = {
     "Merak": (-5.9333, 106.0000, "Banten"),
@@ -305,33 +375,33 @@ JAVA_CITIES = {
 }
 
 JAVA_ROADS = [
-    ("Merak", "Serang", 32),
-    ("Serang", "Jakarta", 88),
-    ("Jakarta", "Bogor", 56),
-    ("Jakarta", "Bandung", 152),
-    ("Jakarta", "Cirebon", 218),
-    ("Bogor", "Bandung", 122),
-    ("Bandung", "Cirebon", 132),
-    ("Bandung", "Tasikmalaya", 114),
-    ("Cirebon", "Tegal", 75),
-    ("Cirebon", "Purwokerto", 145),
-    ("Tasikmalaya", "Purwokerto", 156),
-    ("Tegal", "Purwokerto", 98),
-    ("Tegal", "Semarang", 164),
-    ("Purwokerto", "Yogyakarta", 168),
-    ("Semarang", "Yogyakarta", 128),
-    ("Semarang", "Surakarta", 104),
-    ("Yogyakarta", "Surakarta", 65),
-    ("Surakarta", "Madiun", 108),
-    ("Yogyakarta", "Madiun", 168),
-    ("Madiun", "Kediri", 76),
-    ("Madiun", "Surabaya", 165),
-    ("Kediri", "Malang", 104),
-    ("Kediri", "Surabaya", 124),
-    ("Surabaya", "Malang", 92),
-    ("Surabaya", "Probolinggo", 101),
-    ("Malang", "Probolinggo", 96),
-    ("Probolinggo", "Banyuwangi", 192),
+    ("Merak", "Serang", 32, "Northern Coast Corridor"),
+    ("Serang", "Jakarta", 88, "Banten - Jakarta Corridor"),
+    ("Jakarta", "Bogor", 56, "Jagorawi Highland Link"),
+    ("Jakarta", "Bandung", 152, "Cipularang Highland Route"),
+    ("Jakarta", "Cirebon", 218, "Pantura North Coast Highway"),
+    ("Bogor", "Bandung", 122, "Puncak - Priangan Pass"),
+    ("Bandung", "Cirebon", 132, "Cisumdawu Corridor"),
+    ("Bandung", "Tasikmalaya", 114, "South Priangan Route"),
+    ("Cirebon", "Tegal", 75, "Pantura North Coast Highway"),
+    ("Cirebon", "Purwokerto", 145, "Central Mountain Cross-Link"),
+    ("Tasikmalaya", "Purwokerto", 156, "Southern Java Artery"),
+    ("Tegal", "Purwokerto", 98, "Slamet Foothills Link"),
+    ("Tegal", "Semarang", 164, "Pantura North Coast Highway"),
+    ("Purwokerto", "Yogyakarta", 168, "Southern Java Artery"),
+    ("Semarang", "Yogyakarta", 128, "Joglosemar Central Link"),
+    ("Semarang", "Surakarta", 104, "Trans-Java Central Toll"),
+    ("Yogyakarta", "Surakarta", 65, "Jogja - Solo Corridor"),
+    ("Surakarta", "Madiun", 108, "Trans-Java East Corridor"),
+    ("Yogyakarta", "Madiun", 168, "Southern East-Java Link"),
+    ("Madiun", "Kediri", 76, "Wilis Southern Corridor"),
+    ("Madiun", "Surabaya", 165, "Trans-Java Main Toll"),
+    ("Kediri", "Malang", 104, "Brantas Highland Route"),
+    ("Kediri", "Surabaya", 124, "Kertosono - Surabaya Link"),
+    ("Surabaya", "Malang", 92, "Pandaan - Malang Corridor"),
+    ("Surabaya", "Probolinggo", 101, "Eastern Coastal Highway"),
+    ("Malang", "Probolinggo", 96, "Bromo Southern Bypass"),
+    ("Probolinggo", "Banyuwangi", 192, "Tapal Kuda Eastern Artery"),
 ]
 
 
@@ -346,77 +416,107 @@ def haversine_km(city_a: str, city_b: str) -> float:
     return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
-def run_pathfinding(graph: nx.Graph, start: str, goal: str, method: str):
-    if method == "BFS (Fewest City Stops)":
-        visited = {start}
-        queue = [(start, [start])]
-        explored = 0
-        while queue:
-            curr, path = queue.pop(0)
-            explored += 1
-            if curr == goal:
-                dist = sum(graph[path[i]][path[i + 1]]["weight"] for i in range(len(path) - 1))
-                return path, dist, explored
-            for neighbor in sorted(graph.neighbors(curr)):
-                if neighbor not in visited:
-                    visited.add(neighbor)
-                    queue.append((neighbor, path + [neighbor]))
-        return None, 0, explored
+def find_candidate_routes(graph: nx.Graph, start: str, goal: str, max_options: int = 3) -> list[dict]:
+    """
+    Computes multiple distinct routes between `start` and `goal` using Yen's k-shortest
+    simple paths plus BFS fewest-stops path, then annotates each option with suitability advice.
+    """
+    if not nx.has_path(graph, start, goal):
+        return []
 
-    use_heuristic = method.startswith("A* Search")
-    pq = [(0.0, 0.0, start, [start])]
-    best_g = {start: 0.0}
-    explored = 0
+    candidate_paths: list[list[str]] = []
 
-    while pq:
-        _, g_score, curr, path = heapq.heappop(pq)
-        explored += 1
-        if curr == goal:
-            return path, g_score, explored
-        if g_score > best_g.get(curr, float("inf")):
-            continue
-        for neighbor in graph.neighbors(curr):
-            weight = graph[curr][neighbor]["weight"]
-            tentative_g = g_score + weight
-            if tentative_g < best_g.get(neighbor, float("inf")):
-                best_g[neighbor] = tentative_g
-                h = haversine_km(neighbor, goal) if use_heuristic else 0.0
-                heapq.heappush(pq, (tentative_g + h, tentative_g, neighbor, path + [neighbor]))
+    # 1. Top k shortest-distance simple paths (Dijkstra / Yen's algorithm)
+    for p in itertools.islice(nx.shortest_simple_paths(graph, start, goal, weight="weight"), max_options):
+        if p not in candidate_paths:
+            candidate_paths.append(p)
 
-    return None, 0, explored
+    # 2. Check BFS fewest-stops path; include it if it offers a distinct path
+    bfs_path = nx.shortest_path(graph, start, goal)
+    if bfs_path not in candidate_paths:
+        if len(candidate_paths) < max_options:
+            candidate_paths.append(bfs_path)
+        else:
+            candidate_paths[-1] = bfs_path
+
+    # Compute metrics for each candidate
+    enriched = []
+    for p in candidate_paths:
+        total_km = sum(graph[p[i]][p[i + 1]]["weight"] for i in range(len(p) - 1))
+        stops = len(p)
+        est_hours = total_km / 65.0
+        hrs = int(est_hours)
+        mins = int(round((est_hours - hrs) * 60))
+        corridors = list(dict.fromkeys(graph[p[i]][p[i + 1]]["corridor"] for i in range(len(p) - 1)))
+        enriched.append(
+            {
+                "path": p,
+                "total_km": total_km,
+                "stops": stops,
+                "time_str": f"{hrs}h {mins}m",
+                "corridors": corridors,
+            }
+        )
+
+    min_km = min(r["total_km"] for r in enriched)
+    min_stops = min(r["stops"] for r in enriched)
+
+    for idx, r in enumerate(enriched):
+        extra_km = r["total_km"] - min_km
+        if idx == 0:
+            r["title"] = "Option 1: 🏆 Shortest & Fastest Route"
+            r["best_for"] = (
+                "Best for saving fuel and reaching your destination in the minimum distance "
+                f"({r['total_km']} km, {r['time_str']})."
+            )
+        elif r["stops"] == min_stops and r["stops"] < enriched[0]["stops"]:
+            r["title"] = f"Option {idx + 1}: 🚏 Fewest City Stops Route (+{extra_km} km)"
+            r["best_for"] = (
+                f"Best for steady highway cruising with fewer city intersections ({r['stops']} cities total)."
+            )
+        elif idx == 1:
+            r["title"] = f"Option {idx + 1}: 🛣️ Alternative Corridor Route (+{extra_km} km)"
+            r["best_for"] = (
+                f"Best backup route if the primary highway has congestion; travels via {', '.join(r['corridors'][:2])}."
+            )
+        else:
+            r["title"] = f"Option {idx + 1}: 🌄 Scenic / Secondary Route (+{extra_km} km)"
+            r["best_for"] = (
+                f"Best for multi-city sightseeing or visiting intermediate hubs ({' ➔ '.join(r['path'][1:-1]) or 'Direct'})."
+            )
+
+    return enriched
 
 
 def render_java_route():
     st.title("🗺️ Java Island Route Finder")
     st.write(
-        "Model inter-city highways across **Java Island** as a weighted graph $G = (V, E, w)$, "
-        "where vertices $V$ are cities and edge weights $w$ represent road distances in kilometers."
+        "Model inter-city highways across **Java Island** as a weighted graph $G = (V, E, w)$. "
+        "Compare **multiple candidate routes**, see which route suits your needs best, and **confirm your choice**."
     )
 
     city_names = list(JAVA_CITIES.keys())
 
     with st.container(border=True):
-        c1, c2, c3 = st.columns([1, 1, 1.3])
+        c1, c2 = st.columns(2)
         with c1:
             origin = st.selectbox("Origin City", city_names, index=city_names.index("Jakarta"))
         with c2:
             destination = st.selectbox("Destination City", city_names, index=city_names.index("Surabaya"))
-        with c3:
-            algorithm = st.selectbox(
-                "Graph Search Algorithm",
-                [
-                    "Dijkstra's Algorithm (Shortest Distance)",
-                    "A* Search (Heuristic-Guided Shortest Distance)",
-                    "BFS (Fewest City Stops)",
-                ],
-            )
 
-        road_labels = [f"{u} — {v} ({w} km)" for u, v, w in JAVA_ROADS]
+        road_labels = [f"{u} — {v} ({w} km)" for u, v, w, _ in JAVA_ROADS]
         blocked_labels = st.multiselect(
             "Simulate Closed Roads / Traffic Blockages (Optional):",
             options=road_labels,
-            help="Select one or more road edges to remove from the graph and force an alternate route.",
+            help="Block one or more roads to see how alternative route options dynamically adapt.",
         )
+
+    # Reset confirmation status if origin, destination, or road closures change
+    route_query_key = f"{origin}|{destination}|{','.join(sorted(blocked_labels))}"
+    if st.session_state.get("last_route_query") != route_query_key:
+        st.session_state.last_route_query = route_query_key
+        st.session_state.confirmed_route_idx = None
+        st.session_state.selected_route_idx = 0
 
     g_java = nx.Graph()
     for city, (lat, lon, prov) in JAVA_CITIES.items():
@@ -428,36 +528,91 @@ def render_java_route():
         u, v = pair_part.split(" — ")
         blocked_pairs.add(tuple(sorted((u, v))))
 
-    for u, v, w in JAVA_ROADS:
+    for u, v, w, corridor in JAVA_ROADS:
         if tuple(sorted((u, v))) not in blocked_pairs:
-            g_java.add_edge(u, v, weight=w)
+            g_java.add_edge(u, v, weight=w, corridor=corridor)
 
     if origin == destination:
-        st.info("Origin and Destination are the same city! Select two different cities to compute a route.")
+        st.info("Origin and Destination are the same city! Please select two different cities.")
         return
 
-    path, total_km, nodes_explored = run_pathfinding(g_java, origin, destination, algorithm)
+    route_options = find_candidate_routes(g_java, origin, destination, max_options=3)
 
-    if path is None:
+    if not route_options:
         st.error(
             f"No valid route exists between **{origin}** and **{destination}** with the current road closures! "
             "Try reopening a road above."
         )
         return
 
-    est_hours = total_km / 65.0
-    hrs = int(est_hours)
-    mins = int(round((est_hours - hrs) * 60))
+    # --------------------------------------------------------------------------
+    # STEP 1: COMPARE MULTIPLE ROUTE OPTIONS & CONFIRM CHOICE
+    # --------------------------------------------------------------------------
+    st.subheader(f"🧭 Available Route Options ({len(route_options)} Routes Found)")
 
+    opt_cols = st.columns(len(route_options), gap="medium")
+    for idx, (col, opt) in enumerate(zip(opt_cols, route_options)):
+        with col:
+            with st.container(border=True):
+                st.markdown(f"#### {opt['title']}")
+                st.markdown(f"**Path:** {' ➔ '.join(opt['path'])}")
+                st.markdown(
+                    f"- **Distance:** {opt['total_km']} km\n"
+                    f"- **Est. Time:** {opt['time_str']}\n"
+                    f"- **Stops:** {opt['stops']} cities"
+                )
+                st.info(f"💡 {opt['best_for']}")
+
+    with st.container(border=True):
+        st.markdown("### ✅ Choose & Confirm Your Preferred Route")
+        sel_col, btn_col = st.columns([2.2, 1])
+        with sel_col:
+            option_titles = [opt["title"] for opt in route_options]
+            chosen_idx = st.radio(
+                "Select which route option suits your trip best:",
+                options=list(range(len(route_options))),
+                format_func=lambda i: f"{option_titles[i]}  —  ({' ➔ '.join(route_options[i]['path'])})",
+                index=min(st.session_state.selected_route_idx, len(route_options) - 1),
+                key="route_option_radio",
+            )
+            st.session_state.selected_route_idx = chosen_idx
+        with btn_col:
+            st.write("")
+            st.write("")
+            if st.button("✅ Confirm Route Choice", type="primary", use_container_width=True):
+                st.session_state.confirmed_route_idx = chosen_idx
+
+        active_opt = route_options[chosen_idx]
+        if st.session_state.confirmed_route_idx == chosen_idx:
+            st.success(
+                f"🎉 **Route Confirmed!** You selected **{active_opt['title']}**: "
+                f"**{' ➔ '.join(active_opt['path'])}** ({active_opt['total_km']} km, ~{active_opt['time_str']})."
+            )
+        else:
+            st.warning(
+                f"Previewing **{active_opt['title']}**. Click **✅ Confirm Route Choice** to lock in this route."
+            )
+
+    # Metrics row for the currently selected/confirmed route
+    path = active_opt["path"]
+    total_km = active_opt["total_km"]
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total Distance", f"{int(total_km)} km")
-    m2.metric("Est. Travel Time", f"{hrs}h {mins}m")
+    m1.metric("Selected Route Distance", f"{int(total_km)} km")
+    m2.metric("Est. Travel Time", active_opt["time_str"])
     m3.metric("Cities Along Route", f"{len(path)} cities")
-    m4.metric("Nodes Explored", f"{nodes_explored} vertices")
-
-    st.success(f"**Optimal Route:** {' ➔ '.join(path)}")
+    m4.metric("Direct Air Distance", f"{int(round(haversine_km(origin, destination)))} km")
 
     path_edges = {tuple(sorted((path[i], path[i + 1]))) for i in range(len(path) - 1)}
+
+    # Collect edges belonging to non-selected alternative routes for visual comparison
+    alt_edges = set()
+    for idx, opt in enumerate(route_options):
+        if idx != chosen_idx:
+            p = opt["path"]
+            for i in range(len(p) - 1):
+                edge_pair = tuple(sorted((p[i], p[i + 1])))
+                if edge_pair not in path_edges:
+                    alt_edges.add(edge_pair)
 
     tab_map, tab_graph, tab_table = st.tabs(
         ["🗺️ Java Geographic Map", "🕸️ Abstract Graph Topology", "📋 Segment-by-Segment Table"]
@@ -466,8 +621,10 @@ def render_java_route():
     with tab_map:
         fig_map = go.Figure()
 
+        # Base road network
         for u, v, data in g_java.edges(data=True):
-            if tuple(sorted((u, v))) not in path_edges:
+            pair = tuple(sorted((u, v)))
+            if pair not in path_edges and pair not in alt_edges:
                 lat_u, lon_u, _ = JAVA_CITIES[u]
                 lat_v, lon_v, _ = JAVA_CITIES[v]
                 fig_map.add_trace(
@@ -475,20 +632,40 @@ def render_java_route():
                         lat=[lat_u, lat_v],
                         lon=[lon_u, lon_v],
                         mode="lines",
-                        line=dict(width=2, color="#94a3b8"),
+                        line=dict(width=1.8, color="#cbd5e1"),
                         hoverinfo="text",
                         text=f"{u} - {v}: {data['weight']} km",
                         showlegend=False,
                     )
                 )
 
+        # Alternative candidate routes in blue
+        first_alt = True
+        for u, v in alt_edges:
+            lat_u, lon_u, _ = JAVA_CITIES[u]
+            lat_v, lon_v, _ = JAVA_CITIES[v]
+            fig_map.add_trace(
+                go.Scattermap(
+                    lat=[lat_u, lat_v],
+                    lon=[lon_u, lon_v],
+                    mode="lines",
+                    line=dict(width=3.5, color="#3b82f6"),
+                    hoverinfo="text",
+                    text=f"Alternative Corridor: {u} - {v} ({g_java[u][v]['weight']} km)",
+                    name="Alternative Route Options",
+                    showlegend=first_alt,
+                )
+            )
+            first_alt = False
+
+        # Confirmed / Selected route in bold coral-red
         fig_map.add_trace(
             go.Scattermap(
                 lat=[JAVA_CITIES[c][0] for c in path],
                 lon=[JAVA_CITIES[c][1] for c in path],
                 mode="lines",
-                line=dict(width=5, color="#ef4444"),
-                name="Optimal Route",
+                line=dict(width=5.5, color="#ef4444"),
+                name=f"Selected: {active_opt['title']}",
             )
         )
 
@@ -527,7 +704,9 @@ def render_java_route():
         fig_net = go.Figure()
 
         for u, v, data in g_java.edges(data=True):
-            is_opt = tuple(sorted((u, v))) in path_edges
+            pair = tuple(sorted((u, v)))
+            is_opt = pair in path_edges
+            is_alt = pair in alt_edges
             x0, y0 = pos[u]
             x1, y1 = pos[v]
             fig_net.add_trace(
@@ -535,7 +714,11 @@ def render_java_route():
                     x=[x0, x1, None],
                     y=[y0, y1, None],
                     mode="lines",
-                    line=dict(width=4.5 if is_opt else 1.5, color="#ef4444" if is_opt else "#cbd5e1"),
+                    line=dict(
+                        width=4.5 if is_opt else (3.0 if is_alt else 1.5),
+                        color="#ef4444" if is_opt else ("#3b82f6" if is_alt else "#cbd5e1"),
+                        dash="solid" if not is_alt else "dash",
+                    ),
                     hoverinfo="none",
                     showlegend=False,
                 )
@@ -579,6 +762,7 @@ def render_java_route():
             plot_bgcolor="rgba(248, 250, 252, 0.8)",
         )
         st.plotly_chart(fig_net, use_container_width=True)
+        st.caption("🔴 Red Solid = Selected Route | 🔵 Blue Dashed = Alternative Route Options | ⚪ Gray = Other Highways")
 
     with tab_table:
         rows = []
@@ -592,6 +776,7 @@ def render_java_route():
                     "Step": i + 1,
                     "From City": u,
                     "To City": v,
+                    "Highway Corridor": g_java[u][v]["corridor"],
                     "Segment Distance (km)": seg_km,
                     "Cumulative Distance (km)": cum_km,
                     "Est. Segment Time (min)": round((seg_km / 65.0) * 60),
@@ -891,10 +1076,10 @@ def render_social_network():
 
 
 # ==============================================================================
-# MENU 4: GRAPH NEURAL NETWORKS (GNN) WITH DYNAMIC NODE BUILDER
+# MENU 4: GRAPH NEURAL NETWORKS (INTERACTIVE DYNAMIC GRAPH FIRST -> EXPLANATION BELOW)
 # ==============================================================================
 def build_gnn_preset_graph(num_nodes: int, topology: str) -> tuple[dict[str, np.ndarray], list[tuple[str, str]]]:
-    """Generates a deterministic graph of `num_nodes` nodes and initial 3D features."""
+    """Generates a structured graph of `num_nodes` nodes and deterministic initial 3D features."""
     rng = np.random.default_rng(42)
     labels = [f"Node {chr(65 + i)}" if i < 26 else f"Node {i + 1}" for i in range(num_nodes)]
     features = {lbl: np.round(rng.uniform(0.15, 0.95, size=3), 2) for lbl in labels}
@@ -907,7 +1092,15 @@ def build_gnn_preset_graph(num_nodes: int, topology: str) -> tuple[dict[str, np.
         elif topology == "Ring Network":
             for i in range(num_nodes):
                 edges.append((labels[i], labels[(i + 1) % num_nodes]))
-        else:  # Connected Mesh (chain + cross-links)
+        elif topology == "Binary Tree":
+            for i in range(num_nodes):
+                left = 2 * i + 1
+                right = 2 * i + 2
+                if left < num_nodes:
+                    edges.append((labels[i], labels[left]))
+                if right < num_nodes:
+                    edges.append((labels[i], labels[right]))
+        else:  # Connected Mesh
             for i in range(num_nodes - 1):
                 edges.append((labels[i], labels[i + 1]))
             for i in range(0, num_nodes - 2, 2):
@@ -916,74 +1109,85 @@ def build_gnn_preset_graph(num_nodes: int, topology: str) -> tuple[dict[str, np.
     return features, edges
 
 
+def compute_structured_gnn_layout(
+    graph: nx.Graph, focus_node: str, shortest_hops: dict[str, int], layout_style: str
+) -> dict[str, tuple[float, float]]:
+    """Computes clean, structured 2D coordinates for any dynamic node count."""
+    nodes = list(graph.nodes())
+    n = len(nodes)
+    if n == 0:
+        return {}
+
+    if layout_style == "Structured Hop Hierarchy (Left ➔ Right)":
+        # Group nodes into clean vertical columns by hop distance from focus_node
+        buckets: dict[int, list[str]] = {}
+        for node in nodes:
+            hop = shortest_hops.get(node, 99)
+            buckets.setdefault(hop, []).append(node)
+
+        pos = {}
+        sorted_hops = sorted(buckets.keys())
+        for col_idx, hop in enumerate(sorted_hops):
+            group = buckets[hop]
+            count = len(group)
+            for row_idx, node in enumerate(group):
+                y = 0.0 if count == 1 else (0.5 - row_idx / (count - 1)) * 1.8
+                pos[node] = (float(col_idx) * 1.35, y)
+        return pos
+
+    if layout_style == "Structured Circular Ring":
+        raw = nx.circular_layout(graph)
+        return {k: (float(v[0]), float(v[1])) for k, v in raw.items()}
+
+    if layout_style == "Structured Grid":
+        cols = math.ceil(math.sqrt(n))
+        pos = {}
+        for idx, node in enumerate(nodes):
+            r = idx // cols
+            c = idx % cols
+            pos[node] = (float(c) * 1.2, -float(r) * 1.1)
+        return pos
+
+    # Force-Directed Spring
+    raw = nx.spring_layout(graph, seed=42, k=1.2 / math.sqrt(max(1, n * 0.4)))
+    return {k: (float(v[0]), float(v[1])) for k, v in raw.items()}
+
+
 def render_gnn():
     st.title("🧠 Graph Neural Networks (GNN)")
     st.write(
-        "Standard neural networks excel on grids (images) and sequences (text), "
-        "but real-world systems—molecules, social graphs, road networks—are irregular graphs. "
-        "**Graph Neural Networks (GNNs)** bring deep learning directly to graph-structured data."
+        "Interact with the **Dynamic & Structured GNN Simulator** first—adjust the node count, add/remove "
+        "nodes or edges, and inspect how **Message Passing** propagates across layers—then read the "
+        "**Theoretical Explanation** below."
     )
 
-    st.header("1️⃣ Why Traditional Deep Learning Isn't Enough")
-    c1, c2, c3 = st.columns(3)
+    # ==========================================================================
+    # PART 1: INTERACTIVE DYNAMIC & STRUCTURED GNN VISUALIZATION (FIRST)
+    # ==========================================================================
+    st.header("1️⃣ Interactive Dynamic GNN Simulator")
 
-    with c1:
-        with st.container(border=True):
-            st.subheader("🖼️ Images (CNNs)")
-            st.write("Fixed 2D grid structure. Every pixel has an exact top, bottom, left, and right neighbor.")
-
-    with c2:
-        with st.container(border=True):
-            st.subheader("📝 Text / Audio (Transformers)")
-            st.write("Fixed 1D sequential order. Tokens follow a clear left-to-right or positional sequence.")
-
-    with c3:
-        with st.container(border=True):
-            st.subheader("🕸️ Graphs (GNNs)")
-            st.write("Arbitrary topology! One node may have 2 neighbors while another has 2,000, with no fixed ordering.")
-
-    st.divider()
-
-    st.header("2️⃣ Core Mechanism: Message Passing & Aggregation")
-    st.markdown(
-        """
-        A GNN updates each node's feature vector (embedding) $\\mathbf{h}_v$ by **aggregating messages**
-        from its immediate neighbors $\\mathcal{N}(v)$ and combining them with its own features:
-
-        $$\\mathbf{h}_v^{(k)} = \\sigma\\left( \\mathbf{W}^{(k)} \\cdot \\text{AGGREGATE}\\left( \\{\\mathbf{h}_v^{(k-1)}\\} \\cup \\{\\mathbf{h}_u^{(k-1)} : u \\in \\mathcal{N}(v)\\} \\right) \\right)$$
-
-        * **1 GNN Layer ($k=1$)** = Node $v$ learns from its **1-hop** direct neighbors.
-        * **2 GNN Layers ($k=2$)** = Node $v$ learns from its **2-hop** neighborhood (friends of friends).
-        * **3 GNN Layers ($k=3$)** = Node $v$ learns from its **3-hop** neighborhood across the graph.
-        """
-    )
-
-    st.subheader("🔬 Interactive Dynamic Message Passing Lab")
-    st.write(
-        "Customize the number of nodes, manually add or remove nodes and edges, and watch how the GNN "
-        "visualization and node embeddings adapt dynamically:"
-    )
-
-    # Initialize dynamic GNN state
     if "gnn_features" not in st.session_state or "gnn_edges" not in st.session_state:
-        init_feats, init_edges = build_gnn_preset_graph(6, "Connected Mesh")
+        init_feats, init_edges = build_gnn_preset_graph(7, "Binary Tree")
         st.session_state.gnn_features = init_feats
         st.session_state.gnn_edges = init_edges
 
-    # --- GRAPH BUILDER CONTROLS (AMOUNT OF NODES & MANUAL NODE/EDGE EDITING) ---
+    # Structured Graph Builder Controls
     with st.container(border=True):
-        st.markdown("**🛠️ Dynamic Graph Controls (Set Node Count or Add/Edit Manually)**")
+        st.markdown("**🛠️ Step A — Build or Customize Your Dynamic Graph**")
         b1, b2, b3 = st.columns([1.25, 1.35, 1.4])
 
         with b1:
             desired_count = st.slider(
-                "Generate Graph by Node Count:",
+                "Number of Nodes |V|:",
                 min_value=3,
                 max_value=15,
                 value=max(3, min(15, len(st.session_state.gnn_features))),
             )
-            topo_choice = st.selectbox("Graph Structure:", ["Connected Mesh", "Star Hub", "Ring Network"])
-            if st.button("Apply Node Count & Structure", use_container_width=True):
+            topo_choice = st.selectbox(
+                "Preset Topology:",
+                ["Binary Tree", "Connected Mesh", "Star Hub", "Ring Network"],
+            )
+            if st.button("Generate Structured Graph", use_container_width=True):
                 new_feats, new_edges = build_gnn_preset_graph(desired_count, topo_choice)
                 st.session_state.gnn_features = new_feats
                 st.session_state.gnn_edges = new_edges
@@ -997,7 +1201,7 @@ def render_gnn():
                 else f"Node {len(existing_names) + 1}"
             )
             custom_node_name = st.text_input(
-                "Manual Node Name:",
+                "Add Custom Node Name:",
                 value="",
                 placeholder=f"e.g., {default_next_name}",
             )
@@ -1007,10 +1211,9 @@ def render_gnn():
                 if st.button("➕ Add Node", use_container_width=True):
                     node_label = custom_node_name.strip() if custom_node_name.strip() else default_next_name
                     if node_label not in st.session_state.gnn_features:
-                        rng = np.random.default_rng(len(existing_names) * 17 + 7)
+                        rng = np.random.default_rng(len(existing_names) * 19 + 11)
                         st.session_state.gnn_features[node_label] = np.round(rng.uniform(0.15, 0.95, size=3), 2)
                         if auto_link and len(existing_names) > 0:
-                            # Connect to the most recently added node so it joins the network immediately
                             anchor = existing_names[-1]
                             st.session_state.gnn_edges.append((anchor, node_label))
                         st.rerun()
@@ -1038,21 +1241,21 @@ def render_gnn():
                     )
                 eb1, eb2 = st.columns(2)
                 with eb1:
-                    if st.button("🔗 Add Edge", use_container_width=True) and edge_u != edge_v:
+                    if st.button("🔗 Connect Edge", use_container_width=True) and edge_u != edge_v:
                         pair = tuple(sorted((edge_u, edge_v)))
                         existing_pairs = {tuple(sorted(e)) for e in st.session_state.gnn_edges}
                         if pair not in existing_pairs:
                             st.session_state.gnn_edges.append(pair)
                             st.rerun()
                 with eb2:
-                    if st.button("✂️ Drop Edge", use_container_width=True) and edge_u != edge_v:
+                    if st.button("✂️ Remove Edge", use_container_width=True) and edge_u != edge_v:
                         pair = tuple(sorted((edge_u, edge_v)))
                         st.session_state.gnn_edges = [
                             e for e in st.session_state.gnn_edges if tuple(sorted(e)) != pair
                         ]
                         st.rerun()
 
-    # Build NetworkX Graph from dynamic state
+    # Build NetworkX Graph
     g_gnn = nx.Graph()
     for node_name in st.session_state.gnn_features:
         g_gnn.add_node(node_name)
@@ -1062,16 +1265,28 @@ def render_gnn():
 
     gnn_nodes = list(g_gnn.nodes())
 
-    # --- MESSAGE PASSING PARAMETERS ---
-    sim_c1, sim_c2, sim_c3 = st.columns(3)
-    with sim_c1:
-        focus_node = st.selectbox("Inspect Target Node:", gnn_nodes, index=min(1, len(gnn_nodes) - 1))
-    with sim_c2:
-        agg_type = st.selectbox("Aggregation Function:", ["Mean (GCN-style)", "Sum (GIN-style)", "Max Pooling"])
-    with sim_c3:
-        num_layers = st.slider("Number of Message Passing Layers (k):", min_value=0, max_value=3, value=1)
+    # Message Passing & Layout Controls
+    with st.container(border=True):
+        st.markdown("**⚙️ Step B — Configure Message Passing & Visual Structure**")
+        sim_c1, sim_c2, sim_c3, sim_c4 = st.columns([1, 1.15, 1.1, 1.25])
+        with sim_c1:
+            focus_node = st.selectbox("Target Node:", gnn_nodes, index=0)
+        with sim_c2:
+            agg_type = st.selectbox("Aggregation Rule:", ["Mean (GCN-style)", "Sum (GIN-style)", "Max Pooling"])
+        with sim_c3:
+            num_layers = st.slider("GNN Layers (k):", min_value=0, max_value=3, value=2)
+        with sim_c4:
+            layout_style = st.selectbox(
+                "Graph Visual Layout:",
+                [
+                    "Structured Hop Hierarchy (Left ➔ Right)",
+                    "Structured Circular Ring",
+                    "Structured Grid",
+                    "Force-Directed Spring",
+                ],
+            )
 
-    # Run k layers of message passing dynamically for all user nodes
+    # Compute k layers of Message Passing
     features_by_layer = [{k: v.copy() for k, v in st.session_state.gnn_features.items()}]
     for _ in range(1, num_layers + 1):
         prev = features_by_layer[-1]
@@ -1089,41 +1304,39 @@ def render_gnn():
         features_by_layer.append(curr)
 
     active_features = features_by_layer[num_layers]
-
-    # Compute hop distances from focus_node using shortest path lengths
     shortest_hops = nx.single_source_shortest_path_length(g_gnn, focus_node)
+    pos_gnn = compute_structured_gnn_layout(g_gnn, focus_node, shortest_hops, layout_style)
 
-    # Dynamic layout that automatically adapts to any number of nodes
-    pos_gnn = nx.spring_layout(g_gnn, seed=42, k=1.15 / math.sqrt(max(1, len(gnn_nodes) * 0.4)))
-
-    # KPI bar reflecting current dynamic graph
+    # KPI Summary Row
     gk1, gk2, gk3, gk4 = st.columns(4)
     gk1.metric("Total Nodes |V|", g_gnn.number_of_nodes())
     gk2.metric("Total Edges |E|", g_gnn.number_of_edges())
     reached_count = sum(1 for n in gnn_nodes if shortest_hops.get(n, 999) <= num_layers)
     gk3.metric(f"Receptive Field (k={num_layers})", f"{reached_count} / {len(gnn_nodes)} nodes")
-    gk4.metric("Target Degree", g_gnn.degree(focus_node))
+    gk4.metric("Target Embedding", str(active_features[focus_node].tolist()))
 
-    vis_col, data_col = st.columns([1.15, 1.15], gap="large")
+    vis_col, data_col = st.columns([1.2, 1.1], gap="large")
 
     with vis_col:
         fig_gnn = go.Figure()
 
-        # Draw edges; highlight edges actively passing messages within num_layers
         for u, v in g_gnn.edges():
             x0, y0 = pos_gnn[u]
             x1, y1 = pos_gnn[v]
             hu = shortest_hops.get(u, 999)
             hv = shortest_hops.get(v, 999)
-            is_active_edge = (hu <= num_layers and hv <= num_layers) and (max(hu, hv) <= num_layers) and (abs(hu - hv) <= 1) and (min(hu, hv) < num_layers)
-
+            is_active_edge = (
+                (hu <= num_layers and hv <= num_layers)
+                and (abs(hu - hv) <= 1)
+                and (min(hu, hv) < num_layers)
+            )
             fig_gnn.add_trace(
                 go.Scatter(
                     x=[x0, x1, None],
                     y=[y0, y1, None],
                     mode="lines",
                     line=dict(
-                        width=3.5 if is_active_edge else 1.8,
+                        width=3.8 if is_active_edge else 1.8,
                         color="#f59e0b" if is_active_edge else "#cbd5e1",
                     ),
                     hoverinfo="none",
@@ -1139,51 +1352,70 @@ def render_gnn():
             elif hop == 1 and num_layers >= 1:
                 colors.append("#f59e0b")  # 1-Hop
             elif hop == 2 and num_layers >= 2:
-                colors.append("#3b82f6")  # 2-Hop
+                colors.append("#2563eb")  # 2-Hop
             elif hop == 3 and num_layers >= 3:
-                colors.append("#8b5cf6")  # 3-Hop
+                colors.append("#7c3aed")  # 3-Hop
             else:
-                colors.append("#cbd5e1")  # Unreached
+                colors.append("#94a3b8")  # Outside receptive field
 
-        node_size = max(18, min(30, int(190 / math.sqrt(max(4, len(gnn_nodes))))))
+        node_size = max(22, min(34, int(205 / math.sqrt(max(4, len(gnn_nodes))))))
 
         fig_gnn.add_trace(
             go.Scatter(
                 x=[pos_gnn[n][0] for n in gnn_nodes],
                 y=[pos_gnn[n][1] for n in gnn_nodes],
                 mode="markers+text",
-                marker=dict(size=node_size, color=colors, line=dict(width=2, color="white")),
+                marker=dict(size=node_size, color=colors, line=dict(width=2.5, color="white")),
                 text=gnn_nodes,
                 textposition="top center",
                 hovertext=[
                     f"<b>{n}</b> (Hop: {shortest_hops[n] if n in shortest_hops else 'Disconnected'})<br>"
-                    f"Embedding: {active_features[n].tolist()}"
+                    f"Initial: {st.session_state.gnn_features[n].tolist()}<br>"
+                    f"Layer {num_layers}: {active_features[n].tolist()}"
                     for n in gnn_nodes
                 ],
                 hoverinfo="text",
                 showlegend=False,
             )
         )
+
+        # Add clean column labels when using Structured Hop Hierarchy
+        if layout_style == "Structured Hop Hierarchy (Left ➔ Right)":
+            present_hops = sorted({shortest_hops.get(n, 99) for n in gnn_nodes})
+            for col_idx, hop in enumerate(present_hops):
+                col_title = (
+                    "🎯 Target (Hop 0)"
+                    if hop == 0
+                    else ("Disconnected" if hop == 99 else f"Hop {hop} Neighbors")
+                )
+                fig_gnn.add_annotation(
+                    x=float(col_idx) * 1.35,
+                    y=1.18,
+                    text=f"<b>{col_title}</b>",
+                    showarrow=False,
+                    font=dict(size=11, color="#334155"),
+                )
+
         fig_gnn.update_layout(
-            title=f"Dynamic Receptive Field of {focus_node} ({len(gnn_nodes)} Nodes, Layer k = {num_layers})",
+            title=f"Structured GNN Visualization — {focus_node} (Layer k = {num_layers})",
             xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-            yaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-            margin=dict(l=10, r=10, t=40, b=10),
-            height=380,
-            plot_bgcolor="rgba(248, 250, 252, 0.9)",
+            yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.25, 1.38]),
+            margin=dict(l=15, r=15, t=45, b=15),
+            height=410,
+            plot_bgcolor="rgba(248, 250, 252, 0.95)",
         )
         st.plotly_chart(fig_gnn, use_container_width=True)
         st.caption(
-            "🔴 Target | 🟠 1-Hop (k≥1) | 🔵 2-Hop (k≥2) | 🟣 3-Hop (k=3) | ⚪ Outside Receptive Field"
+            "🔴 Target (Hop 0) | 🟠 1-Hop (k≥1) | 🔵 2-Hop (k≥2) | 🟣 3-Hop (k=3) | ⚪ Unreached"
         )
 
     with data_col:
-        st.markdown(f"**Updated Node Embeddings at Layer $k = {num_layers}$ ({agg_type}):**")
+        st.markdown(f"**Updated Node Feature Vectors at Layer $k = {num_layers}$ ({agg_type}):**")
         rows = []
         for n in gnn_nodes:
             hop = shortest_hops.get(n, 999)
             if hop == 0:
-                role = "🎯 Target"
+                role = "🎯 Target (Hop 0)"
             elif hop == 1 and num_layers >= 1:
                 role = "🟠 1-Hop Neighbor"
             elif hop == 2 and num_layers >= 2:
@@ -1196,17 +1428,60 @@ def render_gnn():
             rows.append(
                 {
                     "Node": n,
-                    "Role for Target": role,
-                    "Feature 1": active_features[n][0],
-                    "Feature 2": active_features[n][1],
-                    "Feature 3": active_features[n][2],
+                    "Receptive Role": role,
+                    "h₁": active_features[n][0],
+                    "h₂": active_features[n][1],
+                    "h₃": active_features[n][2],
                 }
             )
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True, height=350)
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True, height=380)
 
     st.divider()
 
-    st.header("3️⃣ Popular GNN Architectures")
+    # ==========================================================================
+    # PART 2: THEORETICAL EXPLANATION (UNDER THE INTERACTIVE VISUALIZATION)
+    # ==========================================================================
+    st.header("2️⃣ Explanation: Understanding Graph Neural Networks (GNNs)")
+    st.write(
+        "Standard deep learning models excel on regular grids (images) and sequences (text), "
+        "but real-world networks—molecules, social graphs, and road maps—have arbitrary connections. "
+        "**Graph Neural Networks (GNNs)** generalize neural networks to learn directly from graph structures."
+    )
+
+    st.subheader("A. Why Traditional Deep Learning Isn't Enough")
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+        with st.container(border=True):
+            st.markdown("**🖼️ Images (CNNs)**")
+            st.write("Fixed 2D grid topology. Every pixel has an exact top, bottom, left, and right neighbor.")
+
+    with c2:
+        with st.container(border=True):
+            st.markdown("**📝 Text / Audio (Transformers)**")
+            st.write("Fixed 1D sequential order. Tokens follow a clear left-to-right or positional sequence.")
+
+    with c3:
+        with st.container(border=True):
+            st.markdown("**🕸️ Graphs (GNNs)**")
+            st.write("Irregular topology! One node may have 2 neighbors while another has 2,000, with no fixed node order.")
+
+    st.subheader("B. How Message Passing & Aggregation Works")
+    st.markdown(
+        """
+        As demonstrated in the simulator above, a GNN updates each node's embedding vector $\\mathbf{h}_v$
+        across $k$ layers by **aggregating messages** from its immediate neighbors $\\mathcal{N}(v)$:
+
+        $$\\mathbf{h}_v^{(k)} = \\sigma\\left( \\mathbf{W}^{(k)} \\cdot \\text{AGGREGATE}\\left( \\{\\mathbf{h}_v^{(k-1)}\\} \\cup \\{\\mathbf{h}_u^{(k-1)} : u \\in \\mathcal{N}(v)\\} \\right) \\right)$$
+
+        * **Layer $k = 0$:** Each node holds only its own raw initial features $\\mathbf{h}_v^{(0)}$.
+        * **Layer $k = 1$ (1-Hop):** Node $v$ aggregates features from its direct neighbors (orange nodes).
+        * **Layer $k = 2$ (2-Hop):** Because neighbors already aggregated their own neighbors in Layer 1, Node $v$ now captures 2-hop structural context (blue nodes).
+        * **Layer $k = 3$ (3-Hop):** Information reaches across 3 edges (purple nodes), expanding the receptive field.
+        """
+    )
+
+    st.subheader("C. Popular GNN Architectures")
     arch_df = pd.DataFrame(
         [
             {
@@ -1216,7 +1491,7 @@ def render_gnn():
             },
             {
                 "Architecture": "GAT (Graph Attention Network)",
-                "How It Aggregates Neighbors": "Learns attention weights (α_ij) so key neighbors matter more",
+                "How It Aggregates Neighbors": "Learns attention weights (α_ij) so important neighbors matter more",
                 "Best Use Cases": "Social networks, heterogeneous graphs, recommendation systems",
             },
             {
@@ -1228,7 +1503,7 @@ def render_gnn():
     )
     st.dataframe(arch_df, use_container_width=True, hide_index=True)
 
-    st.header("4️⃣ Real-World Applications of GNNs")
+    st.subheader("D. Real-World Applications of GNNs")
     r1, r2, r3, r4 = st.columns(4)
     with r1:
         with st.container(border=True):
@@ -1257,7 +1532,7 @@ def render_thank_you():
         <div class="hero-box" style="text-align: center;">
             <h1>🙏 Thank You for Using Graph Theory Explorer!</h1>
             <p>
-                We truly appreciate you exploring Graph Theory with us—from Java Island shortest paths
+                We truly appreciate you exploring Graph Theory with us—from Java Island route options
                 to social network dynamics and Graph Neural Networks.
             </p>
         </div>
@@ -1270,7 +1545,7 @@ def render_thank_you():
     with c1:
         with st.container(border=True):
             st.markdown("**🗺️ Java Route Finder**")
-            st.write("Applied Dijkstra, A*, and BFS on weighted inter-city graphs across Java Island.")
+            st.write("Compared multiple route options across Java Island and confirmed your preferred path.")
     with c2:
         with st.container(border=True):
             st.markdown("**🌐 Social Network Lab**")
@@ -1278,7 +1553,7 @@ def render_thank_you():
     with c3:
         with st.container(border=True):
             st.markdown("**🧠 Graph Neural Networks**")
-            st.write("Simulated layer-by-layer Message Passing on custom node graphs and explored GCN, GAT, and GraphSAGE.")
+            st.write("Built custom dynamic graphs, simulated structured Message Passing, and explored GNN theory.")
 
     st.divider()
 
@@ -1330,22 +1605,35 @@ def render_thank_you():
 # SIDEBAR NAVIGATION & ROUTER
 # ==============================================================================
 with st.sidebar:
-    st.markdown("## 🕸️ Graph Theory Explorer")
-    st.caption("Interactive Discrete Math & Network Science Web App")
-    st.divider()
+    st.markdown(
+        """
+        <div class="sidebar-brand">
+            <h2>🕸️ Graph Theory Explorer</h2>
+            <p>Interactive Discrete Math & AI App</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
+    st.markdown("### 🧭 Choose a Menu")
     st.radio(
         "Navigation Menu",
         options=MENU_OPTIONS,
         key="selected_menu",
+        label_visibility="collapsed",
     )
 
     st.divider()
-    st.markdown("**Group Members:**")
     st.markdown(
-        "- Lois Nathania Aribowo (`021202600041`)\n"
-        "- Alqyla Shafina Jamalludin (`021202600037`)\n"
-        "- Madina Makkahi Karrin (`021202600031`)"
+        """
+        <div class="sidebar-team-box">
+            <b>👥 Group Members</b><br/>
+            • Lois Nathania Aribowo (<code>021202600041</code>)<br/>
+            • Alqyla Shafina Jamalludin (<code>021202600037</code>)<br/>
+            • Madina Makkahi Karrin (<i>021202600031</i>)
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 # Render active menu
