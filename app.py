@@ -1997,7 +1997,7 @@ with st.sidebar:
         """
         <div class="sidebar-brand">
             <h2>🕸️ Graph Theory Explorer</h2>
-            <p>Interactive Discrete Math & AI App</p>
+            <p>Interactive Graph Theory GNN Application</p>
         </div>
         """,
         unsafe_allow_html=True,
