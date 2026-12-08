@@ -188,13 +188,13 @@ def render_home():
         },
         {
             "name": "Madina Makkahi Karrin",
-            "student_id": "to be added",
+            "student_id": "021202600031",
             "file_stem": "madina",
             "initials": "MM",
             "color": "#7c3aed",
             "role": "Graph Neural Networks & Theory Lead",
             "contribution": (
-                "Developed the Graph Neural Network (GNN) module, created the interactive Message Passing "
+                "Developed the Graph Neural Network (GNN) module, created the interactive dynamic Message Passing "
                 "simulator, and authored the theoretical explanations across the application."
             ),
         },
@@ -269,7 +269,7 @@ def render_home():
             st.subheader("🧠 3. Graph Neural Networks")
             st.write(
                 "Learn how deep learning operates on non-Euclidean graphs with an interactive "
-                "Message Passing simulator and architecture guide."
+                "dynamic node simulator and architecture guide."
             )
             st.button(
                 "Open GNN Explainer ➡️",
@@ -891,8 +891,31 @@ def render_social_network():
 
 
 # ==============================================================================
-# MENU 4: GRAPH NEURAL NETWORKS (GNN)
+# MENU 4: GRAPH NEURAL NETWORKS (GNN) WITH DYNAMIC NODE BUILDER
 # ==============================================================================
+def build_gnn_preset_graph(num_nodes: int, topology: str) -> tuple[dict[str, np.ndarray], list[tuple[str, str]]]:
+    """Generates a deterministic graph of `num_nodes` nodes and initial 3D features."""
+    rng = np.random.default_rng(42)
+    labels = [f"Node {chr(65 + i)}" if i < 26 else f"Node {i + 1}" for i in range(num_nodes)]
+    features = {lbl: np.round(rng.uniform(0.15, 0.95, size=3), 2) for lbl in labels}
+
+    edges: list[tuple[str, str]] = []
+    if num_nodes >= 2:
+        if topology == "Star Hub":
+            for i in range(1, num_nodes):
+                edges.append((labels[0], labels[i]))
+        elif topology == "Ring Network":
+            for i in range(num_nodes):
+                edges.append((labels[i], labels[(i + 1) % num_nodes]))
+        else:  # Connected Mesh (chain + cross-links)
+            for i in range(num_nodes - 1):
+                edges.append((labels[i], labels[i + 1]))
+            for i in range(0, num_nodes - 2, 2):
+                edges.append((labels[i], labels[i + 2]))
+
+    return features, edges
+
+
 def render_gnn():
     st.title("🧠 Graph Neural Networks (GNN)")
     st.write(
@@ -931,47 +954,129 @@ def render_gnn():
 
         * **1 GNN Layer ($k=1$)** = Node $v$ learns from its **1-hop** direct neighbors.
         * **2 GNN Layers ($k=2$)** = Node $v$ learns from its **2-hop** neighborhood (friends of friends).
+        * **3 GNN Layers ($k=3$)** = Node $v$ learns from its **3-hop** neighborhood across the graph.
         """
     )
 
-    st.subheader("🔬 Interactive Message Passing Lab")
-    st.write("Select a target node, aggregation rule, and number of GNN layers to watch node embeddings evolve:")
-
-    g_gnn = nx.Graph()
-    g_gnn.add_edges_from(
-        [
-            ("Node A", "Node B"),
-            ("Node A", "Node C"),
-            ("Node B", "Node C"),
-            ("Node B", "Node D"),
-            ("Node D", "Node E"),
-            ("Node D", "Node F"),
-            ("Node E", "Node F"),
-        ]
+    st.subheader("🔬 Interactive Dynamic Message Passing Lab")
+    st.write(
+        "Customize the number of nodes, manually add or remove nodes and edges, and watch how the GNN "
+        "visualization and node embeddings adapt dynamically:"
     )
 
-    initial_features = {
-        "Node A": np.array([0.90, 0.20, 0.40]),
-        "Node B": np.array([0.60, 0.80, 0.50]),
-        "Node C": np.array([0.30, 0.40, 0.90]),
-        "Node D": np.array([0.70, 0.70, 0.30]),
-        "Node E": np.array([0.20, 0.90, 0.80]),
-        "Node F": np.array([0.50, 0.30, 0.60]),
-    }
+    # Initialize dynamic GNN state
+    if "gnn_features" not in st.session_state or "gnn_edges" not in st.session_state:
+        init_feats, init_edges = build_gnn_preset_graph(6, "Connected Mesh")
+        st.session_state.gnn_features = init_feats
+        st.session_state.gnn_edges = init_edges
 
+    # --- GRAPH BUILDER CONTROLS (AMOUNT OF NODES & MANUAL NODE/EDGE EDITING) ---
+    with st.container(border=True):
+        st.markdown("**🛠️ Dynamic Graph Controls (Set Node Count or Add/Edit Manually)**")
+        b1, b2, b3 = st.columns([1.25, 1.35, 1.4])
+
+        with b1:
+            desired_count = st.slider(
+                "Generate Graph by Node Count:",
+                min_value=3,
+                max_value=15,
+                value=max(3, min(15, len(st.session_state.gnn_features))),
+            )
+            topo_choice = st.selectbox("Graph Structure:", ["Connected Mesh", "Star Hub", "Ring Network"])
+            if st.button("Apply Node Count & Structure", use_container_width=True):
+                new_feats, new_edges = build_gnn_preset_graph(desired_count, topo_choice)
+                st.session_state.gnn_features = new_feats
+                st.session_state.gnn_edges = new_edges
+                st.rerun()
+
+        with b2:
+            existing_names = list(st.session_state.gnn_features.keys())
+            default_next_name = (
+                f"Node {chr(65 + len(existing_names))}"
+                if len(existing_names) < 26
+                else f"Node {len(existing_names) + 1}"
+            )
+            custom_node_name = st.text_input(
+                "Manual Node Name:",
+                value="",
+                placeholder=f"e.g., {default_next_name}",
+            )
+            auto_link = st.checkbox("Auto-connect new node to graph", value=True)
+            add_col, del_col = st.columns(2)
+            with add_col:
+                if st.button("➕ Add Node", use_container_width=True):
+                    node_label = custom_node_name.strip() if custom_node_name.strip() else default_next_name
+                    if node_label not in st.session_state.gnn_features:
+                        rng = np.random.default_rng(len(existing_names) * 17 + 7)
+                        st.session_state.gnn_features[node_label] = np.round(rng.uniform(0.15, 0.95, size=3), 2)
+                        if auto_link and len(existing_names) > 0:
+                            # Connect to the most recently added node so it joins the network immediately
+                            anchor = existing_names[-1]
+                            st.session_state.gnn_edges.append((anchor, node_label))
+                        st.rerun()
+            with del_col:
+                if st.button("🗑️ Remove Last", use_container_width=True) and len(existing_names) > 2:
+                    removed = existing_names[-1]
+                    del st.session_state.gnn_features[removed]
+                    st.session_state.gnn_edges = [
+                        (u, v) for u, v in st.session_state.gnn_edges if u != removed and v != removed
+                    ]
+                    st.rerun()
+
+        with b3:
+            current_nodes = list(st.session_state.gnn_features.keys())
+            if len(current_nodes) >= 2:
+                ec1, ec2 = st.columns(2)
+                with ec1:
+                    edge_u = st.selectbox("From Node", current_nodes, key="gnn_edge_u")
+                with ec2:
+                    edge_v = st.selectbox(
+                        "To Node",
+                        current_nodes,
+                        index=min(1, len(current_nodes) - 1),
+                        key="gnn_edge_v",
+                    )
+                eb1, eb2 = st.columns(2)
+                with eb1:
+                    if st.button("🔗 Add Edge", use_container_width=True) and edge_u != edge_v:
+                        pair = tuple(sorted((edge_u, edge_v)))
+                        existing_pairs = {tuple(sorted(e)) for e in st.session_state.gnn_edges}
+                        if pair not in existing_pairs:
+                            st.session_state.gnn_edges.append(pair)
+                            st.rerun()
+                with eb2:
+                    if st.button("✂️ Drop Edge", use_container_width=True) and edge_u != edge_v:
+                        pair = tuple(sorted((edge_u, edge_v)))
+                        st.session_state.gnn_edges = [
+                            e for e in st.session_state.gnn_edges if tuple(sorted(e)) != pair
+                        ]
+                        st.rerun()
+
+    # Build NetworkX Graph from dynamic state
+    g_gnn = nx.Graph()
+    for node_name in st.session_state.gnn_features:
+        g_gnn.add_node(node_name)
+    for u, v in st.session_state.gnn_edges:
+        if u in g_gnn and v in g_gnn and u != v:
+            g_gnn.add_edge(u, v)
+
+    gnn_nodes = list(g_gnn.nodes())
+
+    # --- MESSAGE PASSING PARAMETERS ---
     sim_c1, sim_c2, sim_c3 = st.columns(3)
     with sim_c1:
-        focus_node = st.selectbox("Inspect Target Node:", list(initial_features.keys()), index=1)
+        focus_node = st.selectbox("Inspect Target Node:", gnn_nodes, index=min(1, len(gnn_nodes) - 1))
     with sim_c2:
         agg_type = st.selectbox("Aggregation Function:", ["Mean (GCN-style)", "Sum (GIN-style)", "Max Pooling"])
     with sim_c3:
-        num_layers = st.slider("Number of Message Passing Layers (k):", min_value=0, max_value=2, value=1)
+        num_layers = st.slider("Number of Message Passing Layers (k):", min_value=0, max_value=3, value=1)
 
-    features_by_layer = [{k: v.copy() for k, v in initial_features.items()}]
+    # Run k layers of message passing dynamically for all user nodes
+    features_by_layer = [{k: v.copy() for k, v in st.session_state.gnn_features.items()}]
     for _ in range(1, num_layers + 1):
         prev = features_by_layer[-1]
         curr = {}
-        for node in g_gnn.nodes():
+        for node in gnn_nodes:
             neighborhood = [node] + list(g_gnn.neighbors(node))
             stacked = np.vstack([prev[n] for n in neighborhood])
             if agg_type.startswith("Mean"):
@@ -984,97 +1089,120 @@ def render_gnn():
         features_by_layer.append(curr)
 
     active_features = features_by_layer[num_layers]
-    one_hop = set(g_gnn.neighbors(focus_node))
-    two_hop = set()
-    for nb in one_hop:
-        two_hop.update(g_gnn.neighbors(nb))
-    two_hop -= one_hop | {focus_node}
 
-    vis_col, data_col = st.columns([1.1, 1.2], gap="large")
+    # Compute hop distances from focus_node using shortest path lengths
+    shortest_hops = nx.single_source_shortest_path_length(g_gnn, focus_node)
+
+    # Dynamic layout that automatically adapts to any number of nodes
+    pos_gnn = nx.spring_layout(g_gnn, seed=42, k=1.15 / math.sqrt(max(1, len(gnn_nodes) * 0.4)))
+
+    # KPI bar reflecting current dynamic graph
+    gk1, gk2, gk3, gk4 = st.columns(4)
+    gk1.metric("Total Nodes |V|", g_gnn.number_of_nodes())
+    gk2.metric("Total Edges |E|", g_gnn.number_of_edges())
+    reached_count = sum(1 for n in gnn_nodes if shortest_hops.get(n, 999) <= num_layers)
+    gk3.metric(f"Receptive Field (k={num_layers})", f"{reached_count} / {len(gnn_nodes)} nodes")
+    gk4.metric("Target Degree", g_gnn.degree(focus_node))
+
+    vis_col, data_col = st.columns([1.15, 1.15], gap="large")
 
     with vis_col:
-        pos_gnn = {
-            "Node A": (-1.2, 0.8),
-            "Node B": (-0.4, 0.0),
-            "Node C": (-1.2, -0.8),
-            "Node D": (0.5, 0.0),
-            "Node E": (1.3, 0.8),
-            "Node F": (1.3, -0.8),
-        }
         fig_gnn = go.Figure()
+
+        # Draw edges; highlight edges actively passing messages within num_layers
         for u, v in g_gnn.edges():
             x0, y0 = pos_gnn[u]
             x1, y1 = pos_gnn[v]
+            hu = shortest_hops.get(u, 999)
+            hv = shortest_hops.get(v, 999)
+            is_active_edge = (hu <= num_layers and hv <= num_layers) and (max(hu, hv) <= num_layers) and (abs(hu - hv) <= 1) and (min(hu, hv) < num_layers)
+
             fig_gnn.add_trace(
                 go.Scatter(
                     x=[x0, x1, None],
                     y=[y0, y1, None],
                     mode="lines",
-                    line=dict(width=2.5, color="#94a3b8"),
+                    line=dict(
+                        width=3.5 if is_active_edge else 1.8,
+                        color="#f59e0b" if is_active_edge else "#cbd5e1",
+                    ),
                     hoverinfo="none",
                     showlegend=False,
                 )
             )
 
-        gnn_nodes = list(g_gnn.nodes())
         colors = []
         for n in gnn_nodes:
-            if n == focus_node:
-                colors.append("#dc2626")
-            elif num_layers >= 1 and n in one_hop:
-                colors.append("#f59e0b")
-            elif num_layers >= 2 and n in two_hop:
-                colors.append("#3b82f6")
+            hop = shortest_hops.get(n, 999)
+            if hop == 0:
+                colors.append("#dc2626")  # Target Node
+            elif hop == 1 and num_layers >= 1:
+                colors.append("#f59e0b")  # 1-Hop
+            elif hop == 2 and num_layers >= 2:
+                colors.append("#3b82f6")  # 2-Hop
+            elif hop == 3 and num_layers >= 3:
+                colors.append("#8b5cf6")  # 3-Hop
             else:
-                colors.append("#cbd5e1")
+                colors.append("#cbd5e1")  # Unreached
+
+        node_size = max(18, min(30, int(190 / math.sqrt(max(4, len(gnn_nodes))))))
 
         fig_gnn.add_trace(
             go.Scatter(
                 x=[pos_gnn[n][0] for n in gnn_nodes],
                 y=[pos_gnn[n][1] for n in gnn_nodes],
                 mode="markers+text",
-                marker=dict(size=28, color=colors, line=dict(width=2, color="white")),
+                marker=dict(size=node_size, color=colors, line=dict(width=2, color="white")),
                 text=gnn_nodes,
                 textposition="top center",
-                hovertext=[f"{n}: {active_features[n].tolist()}" for n in gnn_nodes],
+                hovertext=[
+                    f"<b>{n}</b> (Hop: {shortest_hops[n] if n in shortest_hops else 'Disconnected'})<br>"
+                    f"Embedding: {active_features[n].tolist()}"
+                    for n in gnn_nodes
+                ],
                 hoverinfo="text",
                 showlegend=False,
             )
         )
         fig_gnn.update_layout(
-            title=f"Receptive Field of {focus_node} at Layer k = {num_layers}",
-            xaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.7, 1.8]),
-            yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[-1.3, 1.3]),
+            title=f"Dynamic Receptive Field of {focus_node} ({len(gnn_nodes)} Nodes, Layer k = {num_layers})",
+            xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
+            yaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
             margin=dict(l=10, r=10, t=40, b=10),
-            height=340,
+            height=380,
             plot_bgcolor="rgba(248, 250, 252, 0.9)",
         )
         st.plotly_chart(fig_gnn, use_container_width=True)
-        st.caption("🔴 Target Node | 🟠 1-Hop Neighbors (Layer 1) | 🔵 2-Hop Neighbors (Layer 2) | ⚪ Unreached")
+        st.caption(
+            "🔴 Target | 🟠 1-Hop (k≥1) | 🔵 2-Hop (k≥2) | 🟣 3-Hop (k=3) | ⚪ Outside Receptive Field"
+        )
 
     with data_col:
         st.markdown(f"**Updated Node Embeddings at Layer $k = {num_layers}$ ({agg_type}):**")
-        emb_df = pd.DataFrame(
-            [
+        rows = []
+        for n in gnn_nodes:
+            hop = shortest_hops.get(n, 999)
+            if hop == 0:
+                role = "🎯 Target"
+            elif hop == 1 and num_layers >= 1:
+                role = "🟠 1-Hop Neighbor"
+            elif hop == 2 and num_layers >= 2:
+                role = "🔵 2-Hop Neighbor"
+            elif hop == 3 and num_layers >= 3:
+                role = "🟣 3-Hop Neighbor"
+            else:
+                role = "⚪ Outside"
+
+            rows.append(
                 {
                     "Node": n,
-                    "Role for Target": (
-                        "🎯 Target"
-                        if n == focus_node
-                        else (
-                            "🟠 1-Hop Neighbor"
-                            if n in one_hop
-                            else ("🔵 2-Hop Neighbor" if n in two_hop else "Outside")
-                        )
-                    ),
+                    "Role for Target": role,
                     "Feature 1": active_features[n][0],
                     "Feature 2": active_features[n][1],
                     "Feature 3": active_features[n][2],
                 }
-                for n in gnn_nodes
-            ]
-        )
-        st.dataframe(emb_df, use_container_width=True, hide_index=True)
+            )
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True, height=350)
 
     st.divider()
 
@@ -1150,7 +1278,7 @@ def render_thank_you():
     with c3:
         with st.container(border=True):
             st.markdown("**🧠 Graph Neural Networks**")
-            st.write("Simulated layer-by-layer Message Passing and explored GCN, GAT, and GraphSAGE.")
+            st.write("Simulated layer-by-layer Message Passing on custom node graphs and explored GCN, GAT, and GraphSAGE.")
 
     st.divider()
 
@@ -1217,7 +1345,7 @@ with st.sidebar:
     st.markdown(
         "- Lois Nathania Aribowo (`021202600041`)\n"
         "- Alqyla Shafina Jamalludin (`021202600037`)\n"
-        "- Madina Makkahi Karrin (*to be added*)"
+        "- Madina Makkahi Karrin (`021202600031`)"
     )
 
 # Render active menu
