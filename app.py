@@ -256,9 +256,9 @@ def render_home():
             ],
         },
         {
-            "name": "Madina Makkahi Karrin",
+            "name": "Medina Makkahi Karrin",
             "student_id": "021202600031",
-            "file_stem": "madina",
+            "file_stem": "medina",
             "initials": "MM",
             "color": "#7c3aed",
             "role": "Graph Neural Networks & Theory Lead",
@@ -1202,11 +1202,11 @@ def render_social_network():
     presets = {
         "University Student Club": [
             ("Lois", "Alqyla"),
-            ("Lois", "Madina"),
-            ("Alqyla", "Madina"),
+            ("Lois", "Medina"),
+            ("Alqyla", "Medina"),
             ("Lois", "Raka"),
             ("Alqyla", "Nadia"),
-            ("Madina", "Dimas"),
+            ("Medina", "Dimas"),
             ("Raka", "Nadia"),
             ("Raka", "Tari"),
             ("Nadia", "Tari"),
@@ -1978,7 +1978,7 @@ def render_thank_you():
         """
         * **Lois Nathania Aribowo** — `021202600041`
         * **Alqyla Shafina Jamalludin** — `021202600037`
-        * **Madina Makkahi Karrin** — `021202600031`
+        * **Medina Makkahi Karrin** — `021202600031`
         """
     )
     st.button(
@@ -2018,7 +2018,7 @@ with st.sidebar:
             <b>👥 Group Members</b><br/>
             • Lois Nathania Aribowo (<code>021202600041</code>)<br/>
             • Alqyla Shafina Jamalludin (<code>021202600037</code>)<br/>
-            • Madina Makkahi Karrin (<code>021202600031</code>)
+            • Medina Makkahi Karrin (<code>021202600031</code>)
         </div>
         """,
         unsafe_allow_html=True,
