@@ -258,7 +258,7 @@ def render_home():
         {
             "name": "Medina Makkahi Karrin",
             "student_id": "021202600031",
-            "file_stem": "medina",
+            "file_stem": "madina",
             "initials": "MM",
             "color": "#7c3aed",
             "role": "Graph Neural Networks & Theory Lead",
